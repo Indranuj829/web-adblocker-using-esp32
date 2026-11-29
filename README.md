@@ -10,49 +10,51 @@
 ### WebServer.h:In this project the esp32 acts as a server or a middle men (filter) so this library is used to configure esp32 to a server.
 ### WiFiUdp.h:Is a built-in header file in the ESP32 Arduino Core that lets your ESP32 send and receive User Datagram Protocol (UDP) packets over Wi-Fi without needing to install any external libraries.More detailed info about this given in end of this readme file.
 ## The core embedded C code (a section in the full code that does website filtering) for the ad blocker (DNS filter):
-### const char* WIFI_SSID = "vivo 1907";
-### const char* WIFI_PASSWORD = "HAIVIVO1";
+```cpp
+ const char* WIFI_SSID = "vivo 1907";
+ const char* WIFI_PASSWORD = "HAIVIVO1";
 
-### WebServer webServer(80);
-### bool webServerStarted = false;
-### WiFiUDP dnsUdp;       // listens for client DNS requests on UDP/53
-### WiFiUDP upstreamUdp;  // sends ordinary DNS requests to public resolver
-### bool dnsServerStarted = false;
-### int webSelection = 0;
-### unsigned long websitesSent = 0;
-### unsigned long dnsQueries = 0;
-### unsigned long dnsBlocked = 0;
-### unsigned long dnsForwarded = 0;
-### unsigned long dnsErrors = 0;
-### String pendingWebsiteName = "None yet";
-### String pendingWebsiteURL = "";
+ WebServer webServer(80);
+ bool webServerStarted = false;
+ WiFiUDP dnsUdp;       // listens for client DNS requests on UDP/53
+ WiFiUDP upstreamUdp;  // sends ordinary DNS requests to public resolver
+ bool dnsServerStarted = false;
+ int webSelection = 0;
+ unsigned long websitesSent = 0;
+ unsigned long dnsQueries = 0;
+ unsigned long dnsBlocked = 0;
+ unsigned long dnsForwarded = 0;
+ unsigned long dnsErrors = 0;
+ String pendingWebsiteName = "None yet";
+ String pendingWebsiteURL = "";
 
-### // Small starter blocklist. You can add domains here; suffix matching also
-### // blocks subdomains, e.g. pagead.example.com when example.com is listed.
-### const char* blockedDomains[] = {
- ### "doubleclick.net", "googlesyndication.com", "googleadservices.com",
-  ### "adservice.google.com", "pagead2.googlesyndication.com",
-   ### "adnxs.com", "adsrvr.org", "taboola.com", "outbrain.com",
-  ### "criteo.com", "casalemedia.com", "adform.net", "advertising.com",
-  ### "adroll.com", "serving-sys.com", "zedo.com", "popads.net",
-  ### "propellerads.com", "adcolony.com", "applovin.com", "unityads.unity3d.com",
-  ### "scorecardresearch.com", "analytics.yahoo.com"
-### };
-### const size_t BLOCKED_DOMAIN_COUNT = sizeof(blockedDomains) / sizeof(blockedDomains[0]);
+ // Small starter blocklist. You can add domains here; suffix matching also
+// blocks subdomains, e.g. pagead.example.com when example.com is listed.
+ const char* blockedDomains[] = {
+ "doubleclick.net", "googlesyndication.com", "googleadservices.com",
+  "adservice.google.com", "pagead2.googlesyndication.com",
+   "adnxs.com", "adsrvr.org", "taboola.com", "outbrain.com",
+  "criteo.com", "casalemedia.com", "adform.net", "advertising.com",
+   "adroll.com", "serving-sys.com", "zedo.com", "popads.net",
+"propellerads.com", "adcolony.com", "applovin.com", "unityads.unity3d.com",
+  "scorecardresearch.com", "analytics.yahoo.com"
+ };
+ const size_t BLOCKED_DOMAIN_COUNT = sizeof(blockedDomains) / sizeof(blockedDomains[0]);
 
-### const int WEB_SITE_COUNT = 4;
-### const char* webSiteNames[WEB_SITE_COUNT] = {
- ### "Wikipedia", "DuckDuckGo", "GitHub", "Example.com"
-### };
-### const char* webSiteURLs[WEB_SITE_COUNT] = {
- ### "https://www.wikipedia.org/",
-  ### "https://duckduckgo.com/",
-  ### "https://github.com/",
-  ### "https://example.com/"
-### };
-### // ---------------- WEB ADBLOCK APP + DNS FILTER ----------------
-
-String jsonEscape(const String& input) {
+ const int WEB_SITE_COUNT = 4;
+ const char* webSiteNames[WEB_SITE_COUNT] = {
+ "Wikipedia", "DuckDuckGo", "GitHub", "Example.com"
+ };
+ const char* webSiteURLs[WEB_SITE_COUNT] = {
+ "https://www.wikipedia.org/",
+   "https://duckduckgo.com/",
+   "https://github.com/",
+   "https://example.com/"
+ };
+ // ---------------- WEB ADBLOCK APP + DNS FILTER ----------------
+```
+```cpp
+ String jsonEscape(const String& input) {
   String out;
   for (size_t i = 0; i < input.length(); i++) {
     char c = input[i];
@@ -252,6 +254,6 @@ void startWebServerIfConnected() {
     }
   }
 }
-
+```
 
 

@@ -1,1 +1,1 @@
-This a website ad blocker for blocking ads in a website created using sp32 devkit v1.
+<h1 align="center">  The explanation of the code ,basically how this esp32 mc blocks ads </h1>  

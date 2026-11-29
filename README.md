@@ -11,6 +11,7 @@
 ### WiFiUdp.h:Is a built-in header file in the ESP32 Arduino Core that lets your ESP32 send and receive User Datagram Protocol (UDP) packets over Wi-Fi without needing to install any external libraries.More detailed info about this given in end of this readme file.
 ## The core embedded C code (a section in the full code that does website filtering) for the ad blocker (DNS filter):
 ```cpp
+//part 1 :wifi connection + dns server setup
  const char* WIFI_SSID = "vivo 1907";
  const char* WIFI_PASSWORD = "HAIVIVO1";
 
@@ -54,6 +55,7 @@
  // ---------------- WEB ADBLOCK APP + DNS FILTER ----------------
 ```
 ```cpp
+//part 2 of that code section for filtering and status showing in a webpage
  String jsonEscape(const String& input) {
   String out;
   for (size_t i = 0; i < input.length(); i++) {
@@ -255,5 +257,206 @@ void startWebServerIfConnected() {
   }
 }
 ```
+```cpp
+// part 3 :for displaying in the oled screen the status
+void drawWebAdBlock() {
+  drawHeader("WEB ADBLOCK");
+  display.setCursor(0, 12);
+  display.print(WiFi.status() == WL_CONNECTED ? "WiFi/DNS: ON" : "WiFi/DNS: OFF");
+  display.setCursor(0, 21);
+  display.print("Blocked:");
+  display.print(dnsBlocked);
+  display.print(" Q:");
+  display.print(dnsQueries);
+  for (int i = 0; i < WEB_SITE_COUNT; i++) {
+    int y = 29 + i * 6;
+    if (i == webSelection) {
+      display.fillRect(0, y - 1, 128, 7, SSD1306_WHITE);
+      display.setTextColor(SSD1306_BLACK);
+      display.setCursor(2, y);
+      display.print(">");
+      display.print(webSiteNames[i]);
+      display.setTextColor(invertDisplay ? SSD1306_BLACK : SSD1306_WHITE);
+    } else {
+      display.setCursor(2, y);
+      display.print(" ");
+      display.print(webSiteNames[i]);
+    }
+  }
+  drawFooter("SEL:Send BACK:Home");
+  finishDisplay();
+}
+
+void handleWebAdBlock(Button button) {
+  if (button == BTN_UP) webSelection = (webSelection + WEB_SITE_COUNT - 1) % WEB_SITE_COUNT;
+  if (button == BTN_DOWN) webSelection = (webSelection + 1) % WEB_SITE_COUNT;
+  if (button == BTN_BACK) currentScreen = HOME;
+  if (button == BTN_SELECT) {
+    if (WiFi.status() != WL_CONNECTED) {
+      showMessage("WEB ADBLOCK", "Connect WiFi first", 1400);
+      return;
+    }
+    pendingWebsiteName = webSiteNames[webSelection];
+    pendingWebsiteURL = webSiteURLs[webSelection];
+    websitesSent++;
+    showMessage("WEB ADBLOCK", "Link ready on phone", 900);
+  }
+}
+```
+### The code shown above in 3 different sections are before the setup() and main() functions 
+### Now the code inside setup and main are shown below :
+```cpp
+void setup() {
+  Serial.begin(115200);
+
+  bootMillis = millis();
+
+  for (int i = 0; i < 5; i++) {
+    pinMode(buttons[i].pin, INPUT_PULLUP);
+  }
+
+  Wire.begin(21, 22);
+
+  if (
+    !display.begin(
+      SSD1306_SWITCHCAPVCC,
+      OLED_ADDRESS
+    )
+  ) {
+    Serial.println("OLED initialization failed.");
+
+    while (true) {
+      delay(1000);
+    }
+  }
+
+  display.clearDisplay();
+  display.setTextSize(1);
+  display.setTextColor(SSD1306_WHITE);
+  display.setCursor(20, 22);
+  display.println("PocketOS");
+  display.setCursor(15, 38);
+  display.println("Starting...");
+  display.display();
+
+  if (!LittleFS.begin(false)) {
+    Serial.println(
+      "LittleFS mount failed. Trying format..."
+    );
+
+    if (!LittleFS.begin(true)) {
+      Serial.println("LittleFS initialization failed.");
+      showMessage("ERROR", "Storage unavailable", 2000);
+    }
+  }
+
+  refreshFiles();
+
+  // Connect to an existing Wi-Fi network. Devices to be filtered must be
+  // on the same LAN and manually use this ESP32's IP as their DNS server.
+  if (strcmp(WIFI_SSID, "YOUR_WIFI_NAME") != 0 && strlen(WIFI_SSID) > 0) {
+    WiFi.mode(WIFI_STA);
+    WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
+    Serial.print("Connecting to Wi-Fi");
+    unsigned long wifiStart = millis();
+    while (WiFi.status() != WL_CONNECTED && millis() - wifiStart < 15000) {
+      delay(300);
+      Serial.print(".");
+    }
+    Serial.println();
+    if (WiFi.status() == WL_CONNECTED) {
+      Serial.print("ESP32 dashboard: http://");
+      Serial.println(WiFi.localIP());
+      Serial.print("Set client DNS to: ");
+      Serial.println(WiFi.localIP());
+      startWebServerIfConnected();
+    } else {
+      Serial.println("Wi-Fi connection failed. Check SSID/password.");
+    }
+  } else {
+    Serial.println("Set WIFI_SSID and WIFI_PASSWORD before using DNS blocking.");
+  }
+
+  drawHome();
+
+  Serial.println();
+  Serial.println("PocketOS started.");
+  Serial.println("UP/DOWN: Navigate vertically");
+  Serial.println("Hold UP/DOWN: Calculator left/right");
+  Serial.println("SELECT: Open");
+  Serial.println("BACK: Return/options");
+  Serial.println("HOME: Home screen");
+}
+```
+
+### This is the code placed inside setup() :Basically it also consists of code for oled display and file handling using little FS
+
+
+### Now the code inside loop() function:Basically the set of instructions that will run repeatedly ,that type of code is placed inside the loop() function
+
+```cpp
+void loop() {
+  startWebServerIfConnected();
+  if (webServerStarted) webServer.handleClient();
+  processDnsQueries();
+
+  Button button = readButton();
+
+  handleGlobalButtons(button);
+
+  switch (currentScreen) {
+    case HOME:
+      handleHome(button);
+      drawHome();
+      break;
+
+    case NOTES:
+      handleNotes(button);
+
+      if (noteMenuOpen) {
+        drawNoteMenu();
+      } else {
+        drawNotes();
+      }
+      break;
+
+    case FILES:
+      handleFiles(button);
+      drawFiles();
+      break;
+
+    case CALCULATOR:
+      handleCalculator(button);
+      drawCalculator();
+      break;
+
+    case CLOCK_APP:
+      if (button == BTN_BACK) {
+        currentScreen = HOME;
+      }
+
+      drawClock();
+      break;
+
+    case SETTINGS:
+      handleSettings(button);
+      drawSettings();
+      break;
+
+    case WEB_ADBLOCK:
+      handleWebAdBlock(button);
+      drawWebAdBlock();
+      break;
+  }
+
+  delay(10);
+}
+```
+### This is also a combination of the code for oled and also for the adblocker and also to display the status of blocked sites 
+
+
+
+
+
 
 
